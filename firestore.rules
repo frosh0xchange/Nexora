@@ -1,0 +1,338 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 60 &&
+             data.roleTitle is string && data.roleTitle.size() <= 60 &&
+             data.defaultAiTone in ['Balanced', 'Executive', 'Technical', 'Creative'] &&
+             data.compactMode is bool &&
+             data.aiQueriesCount is int && data.aiQueriesCount >= 0 &&
+             (!('savingsGoalCents' in data) || (data.savingsGoalCents is int && data.savingsGoalCents >= 0 && data.savingsGoalCents <= 100000000000)) &&
+             (!('darkModeEnabled' in data) || data.darkModeEnabled is bool) &&
+             (!('speechRate' in data) || (data.speechRate is number && data.speechRate >= 0.5 && data.speechRate <= 2.0)) &&
+             (!('autoSpeakAi' in data) || data.autoSpeakAi is bool) &&
+             (!('planTier' in data) || data.planTier in ['FREE', 'NEXORA_PRO']) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidTaskItem(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.notes is string && data.notes.size() <= 500 &&
+             data.category in ['Work', 'Study', 'Personal', 'Build'] &&
+             data.priority in ['LOW', 'MEDIUM', 'HIGH'] &&
+             data.completed is bool &&
+             (!('itemType' in data) || data.itemType in ['TASK', 'NOTE', 'GOAL']) &&
+             (!('dueDateLabel' in data) || (data.dueDateLabel is string && data.dueDateLabel.size() <= 32)) &&
+             (!('reminderText' in data) || (data.reminderText is string && data.reminderText.size() <= 64)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidTransaction(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 100 &&
+             data.category in ['Software', 'Workspace', 'Food', 'Transport', 'Income', 'Savings', 'Other'] &&
+             data.txType in ['INCOME', 'EXPENSE', 'SAVINGS'] &&
+             data.amountCents is int && data.amountCents > 0 && data.amountCents <= 1000000000 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidBudget(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.category in ['Software', 'Workspace', 'Food', 'Transport', 'Other'] &&
+             data.limitCents is int && data.limitCents > 0 && data.limitCents <= 1000000000 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidInvestment(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.symbol is string && data.symbol.size() >= 1 && data.symbol.size() <= 20 &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
+             data.assetType in ['Stock', 'ETF', 'Bond', 'Cash', 'Crypto', 'Other'] &&
+             data.quantityText is string && data.quantityText.size() >= 1 && data.quantityText.size() <= 24 &&
+             data.costBasisCents is int && data.costBasisCents >= 0 && data.costBasisCents <= 10000000000 &&
+             data.currentValueCents is int && data.currentValueCents >= 0 && data.currentValueCents <= 10000000000 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidDocument(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 140 &&
+             data.content is string && data.content.size() >= 1 && data.content.size() <= 12000 &&
+             data.workspace in ['GENERAL', 'STUDY', 'CREATIVE', 'CODE'] &&
+             data.tag is string && data.tag.size() <= 40 &&
+             (!('folder' in data) || (data.folder is string && data.folder.size() <= 40)) &&
+             (!('sourceType' in data) || data.sourceType in ['NOTE', 'TXT', 'MD', 'PDF', 'AI']) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidAiMessage(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.role in ['user', 'model'] &&
+             data.text is string && data.text.size() >= 1 && data.text.size() <= 12000 &&
+             data.mode in ['General', 'Strategy', 'Summarize', 'Brainstorm'] &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidActivity(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.module in ['Assistant', 'Tasks', 'Finance', 'Documents', 'Study', 'Creative', 'Coding', 'Profile', 'Voice'] &&
+             data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 160 &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidNotification(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 100 &&
+             data.message is string && data.message.size() >= 1 && data.message.size() <= 240 &&
+             data.category in ['System', 'AI', 'Tasks', 'Finance', 'Study'] &&
+             data.read is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidAiConversation(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 80 &&
+             data.mode in ['General', 'Strategy', 'Summarize', 'Brainstorm'] &&
+             data.lastMessagePreview is string && data.lastMessagePreview.size() <= 160 &&
+             data.messageCount is int && data.messageCount >= 0 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'roleTitle', 'defaultAiTone', 'compactMode', 'aiQueriesCount', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'roleTitle', 'defaultAiTone', 'compactMode', 'aiQueriesCount', 'savingsGoalCents', 'darkModeEnabled', 'speechRate', 'autoSpeakAi', 'planTier', 'createdAt', 'updatedAt']) &&
+                       isValidUserProfile(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'roleTitle', 'defaultAiTone', 'compactMode', 'aiQueriesCount', 'savingsGoalCents', 'darkModeEnabled', 'speechRate', 'autoSpeakAi', 'planTier', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /tasks/{taskId} {
+        allow get: if isOwner(userId) && isValidId(taskId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(taskId) &&
+                         incoming().keys().hasAll(['userId', 'title', 'notes', 'category', 'priority', 'completed', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'title', 'notes', 'category', 'priority', 'completed', 'itemType', 'dueDateLabel', 'reminderText', 'createdAt', 'updatedAt']) &&
+                         isValidTaskItem(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(taskId) &&
+                         isValidTaskItem(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'notes', 'category', 'priority', 'completed', 'itemType', 'dueDateLabel', 'reminderText', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(taskId);
+      }
+
+      match /transactions/{txId} {
+        allow get: if isOwner(userId) && isValidId(txId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(txId) &&
+                         incoming().keys().hasAll(['userId', 'title', 'category', 'txType', 'amountCents', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'title', 'category', 'txType', 'amountCents', 'createdAt', 'updatedAt']) &&
+                         isValidTransaction(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(txId) &&
+                         isValidTransaction(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'category', 'txType', 'amountCents', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(txId);
+      }
+
+      match /budgets/{budgetId} {
+        allow get: if isOwner(userId) && isValidId(budgetId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(budgetId) &&
+                         incoming().keys().hasAll(['userId', 'category', 'limitCents', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'category', 'limitCents', 'createdAt', 'updatedAt']) &&
+                         isValidBudget(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(budgetId) &&
+                         isValidBudget(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['category', 'limitCents', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(budgetId);
+      }
+
+      match /investments/{holdingId} {
+        allow get: if isOwner(userId) && isValidId(holdingId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(holdingId) &&
+                         incoming().keys().hasAll(['userId', 'symbol', 'name', 'assetType', 'quantityText', 'costBasisCents', 'currentValueCents', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'symbol', 'name', 'assetType', 'quantityText', 'costBasisCents', 'currentValueCents', 'createdAt', 'updatedAt']) &&
+                         isValidInvestment(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(holdingId) &&
+                         isValidInvestment(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['symbol', 'name', 'assetType', 'quantityText', 'costBasisCents', 'currentValueCents', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(holdingId);
+      }
+
+      match /documents/{docId} {
+        allow get: if isOwner(userId) && isValidId(docId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(docId) &&
+                         incoming().keys().hasAll(['userId', 'title', 'content', 'workspace', 'tag', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'title', 'content', 'workspace', 'tag', 'folder', 'sourceType', 'createdAt', 'updatedAt']) &&
+                         isValidDocument(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(docId) &&
+                         isValidDocument(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'content', 'workspace', 'tag', 'folder', 'sourceType', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(docId);
+      }
+
+      match /conversations/{conversationId} {
+        allow get: if isOwner(userId) && isValidId(conversationId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(conversationId) &&
+                         incoming().keys().hasAll(['userId', 'title', 'mode', 'lastMessagePreview', 'messageCount', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'title', 'mode', 'lastMessagePreview', 'messageCount', 'createdAt', 'updatedAt']) &&
+                         isValidAiConversation(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(conversationId) &&
+                         isValidAiConversation(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'mode', 'lastMessagePreview', 'messageCount', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(conversationId);
+
+        match /messages/{msgId} {
+          allow get: if isOwner(userId) && isValidId(conversationId) && isValidId(msgId);
+          allow list: if isOwner(userId) && isValidId(conversationId);
+
+          allow create: if isOwner(userId) &&
+                           isValidId(conversationId) &&
+                           isValidId(msgId) &&
+                           incoming().keys().hasAll(['userId', 'role', 'text', 'mode', 'createdAt']) &&
+                           incoming().keys().hasOnly(['userId', 'role', 'text', 'mode', 'createdAt']) &&
+                           isValidAiMessage(incoming(), userId);
+
+          allow update: if false;
+          allow delete: if isOwner(userId) && isValidId(conversationId) && isValidId(msgId);
+        }
+      }
+
+      match /ai_messages/{msgId} {
+        allow get: if isOwner(userId) && isValidId(msgId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(msgId) &&
+                         incoming().keys().hasAll(['userId', 'role', 'text', 'mode', 'createdAt']) &&
+                         incoming().keys().hasOnly(['userId', 'role', 'text', 'mode', 'createdAt']) &&
+                         isValidAiMessage(incoming(), userId);
+
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(msgId);
+      }
+
+      match /activities/{activityId} {
+        allow get: if isOwner(userId) && isValidId(activityId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(activityId) &&
+                         incoming().keys().hasAll(['userId', 'module', 'summary', 'createdAt']) &&
+                         incoming().keys().hasOnly(['userId', 'module', 'summary', 'createdAt']) &&
+                         isValidActivity(incoming(), userId);
+
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(activityId);
+      }
+
+      match /notifications/{notifId} {
+        allow get: if isOwner(userId) && isValidId(notifId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(notifId) &&
+                         incoming().keys().hasAll(['userId', 'title', 'message', 'category', 'read', 'createdAt']) &&
+                         incoming().keys().hasOnly(['userId', 'title', 'message', 'category', 'read', 'createdAt']) &&
+                         isValidNotification(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(notifId) &&
+                         isValidNotification(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['read']);
+
+        allow delete: if isOwner(userId) && isValidId(notifId);
+      }
+    }
+  }
+}

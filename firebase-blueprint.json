@@ -1,0 +1,210 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "User workspace profile and preferences stored at /users/{userId}.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Authenticated Firebase UID." },
+        "displayName": { "type": "string", "description": "User display name." },
+        "roleTitle": { "type": "string", "description": "User role or focus title." },
+        "defaultAiTone": {
+          "type": "string",
+          "enum": ["Balanced", "Executive", "Technical", "Creative"],
+          "description": "Default Gemini response tone."
+        },
+        "compactMode": { "type": "boolean", "description": "Compact UI density toggle." },
+        "aiQueriesCount": { "type": "integer", "description": "Total AI queries executed." },
+        "savingsGoalCents": { "type": "integer", "description": "Optional monthly savings target in cents." },
+        "darkModeEnabled": { "type": "boolean", "description": "Dark mode (true) vs Light mode (false)." },
+        "speechRate": { "type": "number", "description": "TTS voice playback speed (0.5 to 2.0)." },
+        "autoSpeakAi": { "type": "boolean", "description": "Automatically read AI responses aloud." },
+        "planTier": { "type": "string", "enum": ["FREE", "NEXORA_PRO"], "description": "Subscription tier preview state." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update." }
+      },
+      "required": ["userId", "displayName", "roleTitle", "defaultAiTone", "compactMode", "aiQueriesCount", "createdAt", "updatedAt"]
+    },
+    "TaskItem": {
+      "title": "TaskItem",
+      "description": "User productivity task, standalone note, or personal goal.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "notes": { "type": "string" },
+        "category": { "type": "string", "enum": ["Work", "Study", "Personal", "Build"] },
+        "priority": { "type": "string", "enum": ["LOW", "MEDIUM", "HIGH"] },
+        "itemType": { "type": "string", "enum": ["TASK", "NOTE", "GOAL"] },
+        "dueDateLabel": { "type": "string" },
+        "reminderText": { "type": "string" },
+        "completed": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "notes", "category", "priority", "completed", "createdAt", "updatedAt"]
+    },
+    "FinanceTransaction": {
+      "title": "FinanceTransaction",
+      "description": "Personal finance income, expense, or savings log entry.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "category": { "type": "string", "enum": ["Software", "Workspace", "Food", "Transport", "Income", "Savings", "Other"] },
+        "txType": { "type": "string", "enum": ["INCOME", "EXPENSE", "SAVINGS"] },
+        "amountCents": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "category", "txType", "amountCents", "createdAt", "updatedAt"]
+    },
+    "FinanceBudget": {
+      "title": "FinanceBudget",
+      "description": "Monthly spending cap per expense category.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "category": { "type": "string", "enum": ["Software", "Workspace", "Food", "Transport", "Other"] },
+        "limitCents": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "category", "limitCents", "createdAt", "updatedAt"]
+    },
+    "InvestmentHolding": {
+      "title": "InvestmentHolding",
+      "description": "Manually entered investment holding without live price simulation.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "symbol": { "type": "string" },
+        "name": { "type": "string" },
+        "assetType": { "type": "string", "enum": ["Stock", "ETF", "Bond", "Cash", "Crypto", "Other"] },
+        "quantityText": { "type": "string" },
+        "costBasisCents": { "type": "integer" },
+        "currentValueCents": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "symbol", "name", "assetType", "quantityText", "costBasisCents", "currentValueCents", "createdAt", "updatedAt"]
+    },
+    "WorkspaceDocument": {
+      "title": "WorkspaceDocument",
+      "description": "Saved note, imported document, study guide, creative draft, or code snippet.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "content": { "type": "string" },
+        "workspace": { "type": "string", "enum": ["GENERAL", "STUDY", "CREATIVE", "CODE"] },
+        "tag": { "type": "string" },
+        "folder": { "type": "string" },
+        "sourceType": { "type": "string", "enum": ["NOTE", "TXT", "MD", "PDF", "AI"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "content", "workspace", "tag", "createdAt", "updatedAt"]
+    },
+    "AiConversation": {
+      "title": "AiConversation",
+      "description": "AI Assistant conversation thread metadata.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "mode": { "type": "string", "enum": ["General", "Strategy", "Summarize", "Brainstorm"] },
+        "lastMessagePreview": { "type": "string" },
+        "messageCount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "mode", "lastMessagePreview", "messageCount", "createdAt", "updatedAt"]
+    },
+    "AiMessage": {
+      "title": "AiMessage",
+      "description": "Persisted AI Assistant chat message.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "role": { "type": "string", "enum": ["user", "model"] },
+        "text": { "type": "string" },
+        "mode": { "type": "string", "enum": ["General", "Strategy", "Summarize", "Brainstorm"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "role", "text", "mode", "createdAt"]
+    },
+    "ActivityEntry": {
+      "title": "ActivityEntry",
+      "description": "Recent platform activity log entry.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "module": { "type": "string", "enum": ["Assistant", "Tasks", "Finance", "Documents", "Study", "Creative", "Coding", "Profile", "Voice"] },
+        "summary": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "module", "summary", "createdAt"]
+    },
+    "NexoraNotification": {
+      "title": "NexoraNotification",
+      "description": "In-app alert for task reminders, quota milestones, or workspace actions.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "message": { "type": "string" },
+        "category": { "type": "string", "enum": ["System", "AI", "Tasks", "Finance", "Study"] },
+        "read": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "message", "category", "read", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User workspace profile and preferences."
+    },
+    "/users/{userId}/tasks/{taskId}": {
+      "schema": { "$ref": "#/entities/TaskItem" },
+      "description": "User productivity tasks, notes, and goals."
+    },
+    "/users/{userId}/transactions/{txId}": {
+      "schema": { "$ref": "#/entities/FinanceTransaction" },
+      "description": "User finance tracker entries."
+    },
+    "/users/{userId}/budgets/{budgetId}": {
+      "schema": { "$ref": "#/entities/FinanceBudget" },
+      "description": "User monthly expense budgets by category."
+    },
+    "/users/{userId}/investments/{holdingId}": {
+      "schema": { "$ref": "#/entities/InvestmentHolding" },
+      "description": "User manually tracked investment holdings."
+    },
+    "/users/{userId}/documents/{docId}": {
+      "schema": { "$ref": "#/entities/WorkspaceDocument" },
+      "description": "User document hub, study, creative, and coding saved artifacts."
+    },
+    "/users/{userId}/conversations/{conversationId}": {
+      "schema": { "$ref": "#/entities/AiConversation" },
+      "description": "User AI assistant conversation threads."
+    },
+    "/users/{userId}/conversations/{conversationId}/messages/{msgId}": {
+      "schema": { "$ref": "#/entities/AiMessage" },
+      "description": "Messages belonging to a specific AI conversation thread."
+    },
+    "/users/{userId}/ai_messages/{msgId}": {
+      "schema": { "$ref": "#/entities/AiMessage" },
+      "description": "Legacy single-thread AI assistant messages."
+    },
+    "/users/{userId}/activities/{activityId}": {
+      "schema": { "$ref": "#/entities/ActivityEntry" },
+      "description": "User recent activity telemetry."
+    },
+    "/users/{userId}/notifications/{notifId}": {
+      "schema": { "$ref": "#/entities/NexoraNotification" },
+      "description": "User in-app notifications."
+    }
+  }
+}

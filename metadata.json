@@ -1,0 +1,6 @@
+{
+  "name": "NEXORA ONE",
+  "description": "AI-powered productivity and intelligence platform featuring Gemini AI Assistant, Study Centre, Creative Studio, Coding Lab, Document Hub, Task Manager, and Finance Tracker.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
